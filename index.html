@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Face Shape Identifier & Contouring Tips</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      line-height: 1.4;
+      font-size: 12px;
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 0 14px;
+      color: #222;
+    }
+    h1 { margin-top: 0; font-size: 20px; }
+    h2 { font-size: 16px; margin-bottom: 6px; }
+    h3 { font-size: 15px; margin: 8px 0 4px 0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      border: 1px solid #e3e3e3;
+      padding: 12px;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.03);
+    }
+    label { display: block; margin: 6px 0; cursor: pointer; font-size: 13px; }
+    .result {
+      padding: 12px;
+      border-radius: 8px;
+      background: linear-gradient(180deg,#fff,#fbfbfb);
+    }
+    button {
+      background: #4b8cff;
+      color: white;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    button.secondary {
+      background: #ddd;
+      color: #222;
+      margin-left: 6px;
+    }
+    ul { padding-left: 18px; margin: 6px 0; }
+    .small { font-size: 12px; color: #555; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>What’s Your Face Shape? (Quick Detection)</h1>
+  <p>Check the features that describe you best, then click <strong>Detect</strong> or let it update live.</p>
+
+  <div class="grid">
+    <div class="card">
+      <form id="qform">
+        <fieldset>
+          <legend><strong>Facial Traits (select what applies)</strong></legend>
+          <label><input type="checkbox" name="forehead_wide"> Forehead wider than jawline</label>
+          <label><input type="checkbox" name="chin_pointed"> Pointed or narrow chin</label>
+          <label><input type="checkbox" name="face_longer"> Face slightly longer than wide</label>
+          <label><input type="checkbox" name="cheekbones_high"> Prominent or high cheekbones</label>
+          <label><input type="checkbox" name="jaw_wide"> Strong / wide jawline</label>
+          <label><input type="checkbox" name="rounder_cheeks"> Full cheeks, face nearly as wide as long</label>
+          <label><input type="checkbox" name="narrow_forehead"> Narrow forehead compared to cheekbones</label>
+          <label><input type="checkbox" name="long_face"> Face significantly longer than wide</label>
+        </fieldset>
+      </form>
+
+      <div style="margin-top:10px;">
+        <button id="detectBtn">Detect</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+        <div class="small">Tip: choose only features that clearly describe you.</div>
+      </div>
+    </div>
+
+    <div class="card result" id="resultCard" aria-live="polite">
+      <h2 id="resultTitle">Waiting for selections…</h2>
+      <div id="resultDesc" class="small">Check your traits on the left, then click Detect.</div>
+      <div id="tipsArea" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const rules = {
+      forehead_wide:    { heart: 2, oval:0, round:0, square:0, long:0, diamond:1 },
+      chin_pointed:     { heart: 3, oval:0, round:0, square:0, long:0, diamond:1 },
+      face_longer:      { long: 3, oval:1, heart:1, round:0, square:0, diamond:0 },
+      cheekbones_high:  { diamond: 2, heart:1, oval:1, round:0, square:0, long:0 },
+      jaw_wide:         { square: 3, round:1, oval:0, heart:0, long:0, diamond:0 },
+      rounder_cheeks:   { round: 3, oval:1, heart:0, square:0, long:0, diamond:0 },
+      narrow_forehead:  { diamond:2, long:1, oval:0, heart:0, round:0, square:0 },
+      long_face:        { long:4, oval:1, heart:0, round:0, square:0, diamond:0 }
+    };
+
+    const faceInfo = {
+      heart: {
+        name: "Heart (Inverted Triangle)",
+        desc: "Wide forehead, prominent cheekbones, and a narrow or pointed chin. Classic heart shape.",
+        tips: [
+          "Contour: apply bronzer around temples and forehead sides to soften width; a bit on the chin tip to shorten the face.",
+          "Highlight: center of forehead, bridge of nose, under eyes, and a tiny bit on chin.",
+          "Blush: apply slightly under cheekbones to balance proportions."
+        ]
+      },
+      oval: {
+        name: "Oval",
+        desc: "Slightly wider forehead than jawline, softly rounded chin, balanced proportions.",
+        tips: [
+          "Contour: light contour below cheekbones following the natural line.",
+          "Highlight: center of forehead, nose bridge, chin center, brow bone.",
+          "Oval shapes suit most contour styles — keep it soft."
+        ]
+      },
+      round: {
+        name: "Round",
+        desc: "Full cheeks, equal width and length, with soft curves.",
+        tips: [
+          "Contour: apply bronzer on sides of face, jawline, and temples to slim.",
+          "Highlight: under eyes in an inverted triangle to lift and elongate.",
+          "Blush: apply diagonally along cheekbones for definition."
+        ]
+      },
+      square: {
+        name: "Square",
+        desc: "Strong jawline and angular face, forehead similar width to jaw.",
+        tips: [
+          "Contour: soften edges — outer forehead corners and jawline.",
+          "Highlight: center of forehead, nose bridge, and chin to draw inward.",
+          "Blush: sweep upward to soften lines."
+        ]
+      },
+      long: {
+        name: "Long / Oblong",
+        desc: "Face much longer than wide, often with an elongated chin.",
+        tips: [
+          "Contour: apply bronzer to hairline and under chin to shorten visually.",
+          "Highlight: focus down the center — avoid too high on forehead.",
+          "Blush: place on sides of cheeks to widen look."
+        ]
+      },
+      diamond: {
+        name: "Diamond",
+        desc: "Wide cheekbones, narrow forehead and jawline.",
+        tips: [
+          "Contour: lightly under cheekbones and at temples to balance width.",
+          "Highlight: forehead center, nose bridge, and brow bone.",
+          "Blush: on apples of cheeks, blended softly outward."
+        ]
+      }
+    };
+
+    const form = document.getElementById('qform');
+    const detectBtn = document.getElementById('detectBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultTitle = document.getElementById('resultTitle');
+    const resultDesc = document.getElementById('resultDesc');
+    const tipsArea = document.getElementById('tipsArea');
+
+    function computeResult() {
+      const data = new FormData(form);
+      const answers = {};
+      for (let [key] of data.entries()) answers[key] = true;
+
+      const scores = { heart:0, oval:0, round:0, square:0, long:0, diamond:0 };
+      for (let q in rules) {
+        if (answers[q]) {
+          const add = rules[q];
+          for (let t in add) scores[t] += add[t];
+        }
+      }
+
+      if (!Object.keys(answers).length) {
+        resultTitle.textContent = "No features selected";
+        resultDesc.textContent = "Check some boxes that describe you, then click Detect.";
+        tipsArea.innerHTML = "";
+        return;
+      }
+
+      let best = null, bestScore = -Infinity;
+      for (let t in scores) if (scores[t] > bestScore) { bestScore = scores[t]; best = t; }
+
+      const tied = Object.keys(scores).filter(k => scores[k] === bestScore);
+      if (tied.length > 1) {
+        resultTitle.textContent = "Possible matches";
+        resultDesc.innerHTML = "Your features match several shapes: <strong>" + tied.map(k=>faceInfo[k].name).join(", ") + "</strong>.";
+        tipsArea.innerHTML = tied.map(k=>renderTips(k)).join("<hr/>");
+      } else {
+        resultTitle.textContent = "Result: " + faceInfo[best].name;
+        resultDesc.textContent = faceInfo[best].desc;
+        tipsArea.innerHTML = renderTips(best);
+      }
+    }
+
+    function renderTips(key){
+      const info = faceInfo[key];
+      return `<h3>${info.name}</h3>
+              <p class="small">${info.desc}</p>
+              <ul>${info.tips.map(t=>`<li>${t}</li>`).join("")}</ul>`;
+    }
+
+    detectBtn.addEventListener('click', e => { e.preventDefault(); computeResult(); });
+    resetBtn.addEventListener('click', e => { e.preventDefault(); form.reset(); computeResult(); });
+    form.addEventListener('change', computeResult);
+    computeResult();
+  </script>
+</body>
+</html>
